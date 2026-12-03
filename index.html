@@ -105,6 +105,9 @@ th{font-size:12px;color:var(--mu);font-weight:600}
 .tr{font-size:11px;padding:0 6px;border-radius:8px;white-space:nowrap}
 .tr.nu{color:var(--mu)}
 #tbq{min-width:260px;margin-left:12px}
+.pies2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;margin:4px 0 6px}
+@media(max-width:900px){.pies2{grid-template-columns:1fr}}
+.pc.tall{height:340px}
 .bestgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-bottom:8px}
 .bestgrid .card{margin:0}
 .bn{font-weight:600;word-break:break-word}
@@ -115,9 +118,9 @@ th{font-size:12px;color:var(--mu);font-weight:600}
 <body>
 <div class="app">
 <aside class="side" id="side">
-  <div class="brand" id="brand">Báo cáo kênh Facebook</div>
+  <div class="brand" id="brand">Báo cáo kênh FB</div>
   <nav id="nav">
-    <button class="nb on" data-page="total">📊 Báo cáo tổng kênh</button>
+    <button class="nb on" data-page="total">📊 Báo cáo tổng</button>
     <button class="nb" data-page="camp">🎯 Báo cáo chiến dịch</button>
     <button class="nb" data-page="rev">💰 Báo cáo doanh thu</button>
     <button class="nb" data-page="kpi">📈 Tiến độ KPI</button>
@@ -172,10 +175,11 @@ th{font-size:12px;color:var(--mu);font-weight:600}
   <div class="card"><h2>Chi tiết theo
     <select id="lv"><option value="campaign">chiến dịch</option><option value="adset">nhóm quảng cáo</option><option value="ad">quảng cáo</option></select>
     <span class="mu" style="font-weight:400;margin-left:8px">Hiển thị <select id="tbsize"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select> dòng mỗi trang</span>
-    <input id="tbq" type="search" placeholder="Tìm theo tên hoặc ID, ví dụ 12in1" autocomplete="off"></h2>
+    <input id="tbq" type="search" placeholder="Tìm theo tên hoặc ID, ví dụ 12in1" autocomplete="off">
+    <label class="mu" style="font-weight:400;margin-left:12px">Sắp xếp giảm dần theo <select id="tbsort"><option value="spend" selected>Chi tiêu</option><option value="rev">Doanh thu</option><option value="roas">ROAS</option></select></label></h2>
     <div class="sc" id="tb"></div>
     <div id="tbpager"></div>
-    <div class="mu" style="margin-top:6px">* Tiếp cận được cộng từ từng ngày nên cao hơn số người thực tế. Xếp theo chi tiêu giảm dần. Doanh thu Pixel và ROAS Pixel là số do Facebook ghi nhận ở từng chiến dịch, nhóm quảng cáo hoặc quảng cáo, không phải doanh thu thực trong tab Doanh_thu. Tỷ lệ % bên phải mỗi số là thay đổi so với kỳ liền trước cùng độ dài: xanh = tốt lên, vàng = duy trì (thay đổi dưới ngưỡng), đỏ = xấu đi; chi tiêu chỉ hiện mức thay đổi (xám); "mới" = chưa có dữ liệu ở kỳ trước. Dòng Tổng cộng tất cả dòng khớp bộ lọc (thời gian, tài khoản, ô tìm kiếm), không chỉ các dòng của trang đang xem; Tiếp cận cộng từng dòng nên cao hơn số người thực tế.</div></div>
+    <div class="mu" style="margin-top:6px">* Tiếp cận được cộng từ từng ngày nên cao hơn số người thực tế. Xếp giảm dần theo tiêu chí chọn ở ô Sắp xếp (mặc định chi tiêu). Doanh thu Pixel và ROAS Pixel là số do Facebook ghi nhận ở từng chiến dịch, nhóm quảng cáo hoặc quảng cáo, không phải doanh thu thực trong tab Doanh_thu. Tỷ lệ % bên phải mỗi số là thay đổi so với kỳ liền trước cùng độ dài: xanh = tốt lên, vàng = duy trì (thay đổi dưới ngưỡng), đỏ = xấu đi; chi tiêu chỉ hiện mức thay đổi (xám); "mới" = chưa có dữ liệu ở kỳ trước. Dòng Tổng cộng tất cả dòng khớp bộ lọc (thời gian, tài khoản, ô tìm kiếm), không chỉ các dòng của trang đang xem; Tiếp cận cộng từng dòng nên cao hơn số người thực tế.</div></div>
 </section>
 
 <section class="page" id="pg-rev" hidden>
@@ -194,6 +198,7 @@ th{font-size:12px;color:var(--mu);font-weight:600}
   <div class="card"><h2>So sánh theo
     <select id="unit"><option value="w">tuần</option><option value="m" selected>tháng</option><option value="q">quý</option><option value="y">năm</option></select></h2>
     <div class="opts" id="cmpopts"></div>
+    <div class="pbox" style="margin-bottom:10px"><div class="k">Doanh thu hoàn hủy và tỷ lệ hoàn hủy theo kỳ <span class="mu">· cột = DT hoàn hủy, đường = tỷ lệ hoàn hủy (số đơn hoàn hủy ÷ số đơn mua) như bảng bên dưới</span></div><div class="pc tall"><canvas id="chRef"></canvas></div></div>
     <div class="sc" id="cmp"></div>
     <div class="mu" style="margin-top:6px">Kỳ gần nhất có thể chưa đủ ngày nên số liệu thấp hơn là bình thường. % là thay đổi so với kỳ ngay trước. Số đơn thực = số đơn mua − số đơn hoàn hủy. ROAS và Chi tiêu / DT thực dùng cùng cột Chi tiêu tổng (theo hai ô tích).</div></div>
 </section>
@@ -214,7 +219,7 @@ th{font-size:12px;color:var(--mu);font-weight:600}
 /* ====== CẤU HÌNH: bạn có thể sửa các con số này ====== */
 const CFG={
   BRANDING_KEYWORD:'branding',        // chiến dịch có chữ này trong tên bị loại khỏi "chi tiêu thực kênh"
-  COST_RATIO:{green:25,red:30},       // Chi tiêu / doanh thu thực (%): <=25 xanh, 30-40 vàng, >40 đỏ
+  COST_RATIO:{green:30,red:40},       // Chi tiêu / doanh thu thực (%): <=30 xanh, 30-40 vàng, >40 đỏ
   CANCEL_RATE:{green:5,red:10},       // Tỷ lệ hoàn hủy (%): <=5 xanh, 5-10 vàng, >10 đỏ
   CHANGE:{warn:5,alert:20},           // % thay đổi so với kỳ trước: xấu đi >=5 vàng, >=20 đỏ
   BEST:{minSpendShare:0.01,minMsg:3,minClicks:30,minPurchases:1},
@@ -471,7 +476,7 @@ function chartDaily(a,b){
       {label:'Doanh thu thực tế',type:'line',data:ds.map(d=>rv[d]||0),borderColor:'#16a34a',backgroundColor:'#16a34a',tension:.25,pointRadius:2}]},
     options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false}}});
 }
-let TBALL=[],TBPM={},TBN={},TBLV='campaign',TBPAGE=0,TBSIZE=5,TBSIG='',TBQ='';
+let TBALL=[],TBPM={},TBN={},TBLV='campaign',TBPAGE=0,TBSIZE=5,TBSIG='',TBQ='',TBSORT='spend';
 const TBM=[   // [tên cột, cách tính, định dạng, hướng tốt: true = tăng là tốt, false = giảm là tốt, null = không đánh giá]
  ['Chi tiêu',o=>o.spend,v=>f(v),null],
  ['Hiển thị',o=>o.impr,v=>f(v),true],
@@ -520,7 +525,8 @@ function levelTable(a,b,pa,pb){
 }
 function drawTb(){
   const lv=TBLV,q=norm(TBQ).trim(),nm=NAMES[lv]||{},hit=k=>!q||(TBN[k]||'').includes(q);
-  const rows=TBALL.filter(e=>hit(e[0])),tot=rows.length,pages=Math.max(1,Math.ceil(tot/TBSIZE));
+  const keyF={spend:o=>o.spend,rev:o=>o.frev,roas:o=>o.spend?o.frev/o.spend:0}[TBSORT]||(o=>o.spend);
+  const rows=TBALL.filter(e=>hit(e[0])).sort((x,y)=>(keyF(y[1])-keyF(x[1]))||(y[1].spend-x[1].spend)),tot=rows.length,pages=Math.max(1,Math.ceil(tot/TBSIZE));
   TBPAGE=Math.max(0,Math.min(TBPAGE,pages-1));
   const s0=TBPAGE*TBSIZE,slice=rows.slice(s0,s0+TBSIZE);
   const prevRows=Object.entries(TBPM).filter(e=>hit(e[0])),hd=['Tên','ID',...TBM.map(m=>m[0])];
@@ -683,20 +689,44 @@ function aggBy(keyOf,a,b,pa,pb){
     else if(r.date>=pa&&r.date<=pb){prv[k]=(prv[k]||0)+r.rev}}
   return {cur,prv,t};
 }
-function pieHtml(pre,rows){
-  const one=(sfx,title,key)=>{
-    const pos=rows.map(([k,o])=>[String(k),Number(o[key])||0]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
-    if(!pos.length)return `<div class="pbox"><div class="k">${title}</div><div class="mu" style="padding:60px 0;text-align:center">Không có dữ liệu trong kỳ</div></div>`;
+const GROW_COLORS={ok:'#16a34a',warn:'#f59e0b',bad:'#ef4444'};
+let BARQ=[],BARS=[],chartRef=null;
+const growthSt=(cur,prev)=>{
+  if(!prev)return cur>0?'ok':(cur<0?'bad':'warn');
+  const pc=(cur-prev)/Math.abs(prev)*100;
+  return Math.abs(pc)<CFG.TREND.stable?'warn':(pc>0?'ok':'bad');
+};
+const wrapLbl=(s,w=16,maxLines=3)=>{
+  const lines=[];let cur='';
+  for(const wd of String(s).split(/\s+/)){if(cur&&(cur+' '+wd).length>w){lines.push(cur);cur=wd}else cur=(cur?cur+' ':'')+wd}
+  if(cur)lines.push(cur);
+  if(lines.length>maxLines){const l=lines.slice(0,maxLines);l[maxLines-1]+='…';return l}
+  return lines;
+};
+function revVisHtml(pre,rows,prv){
+  const none=t=>`<div class="pbox"><div class="k">${t}</div><div class="mu" style="padding:60px 0;text-align:center">Không có dữ liệu trong kỳ</div></div>`;
+  const pos=rows.map(([k,o])=>[String(k),Number(o.rev)||0]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
+  let pie;
+  if(!pos.length)pie=none('Tỷ trọng doanh thu');
+  else{
     const items=pos.slice(0,8),rest=pos.slice(8);
     if(rest.length)items.push([`Khác (${rest.length})`,rest.reduce((s,x)=>s+x[1],0)]);
-    PIEQ.push({id:pre+'-'+sfx,labels:items.map(x=>x[0]),values:items.map(x=>x[1]),other:rest.length>0});
-    return `<div class="pbox"><div class="k">${title}</div><div class="pc"><canvas id="${pre}-${sfx}"></canvas></div></div>`};
-  let h=one('rev','Tỷ trọng doanh thu','rev');
-  if(COL.canRev>=0)h+=one('can','Tỷ trọng DT hoàn hủy','canRev');
-  return `<div class="pies">${h}</div><div class="mu" style="margin-bottom:10px">Biểu đồ chỉ tính các dòng có giá trị dương, hiển thị tối đa 8 dòng lớn nhất, phần còn lại gộp vào "Khác".</div>`;
+    PIEQ.push({id:pre+'-rev',labels:items.map(x=>x[0]),values:items.map(x=>x[1]),other:rest.length>0});
+    pie=`<div class="pbox"><div class="k">Tỷ trọng doanh thu</div><div class="pc tall"><canvas id="${pre}-rev"></canvas></div></div>`;
+  }
+  const cm={};rows.forEach(([k,o])=>{cm[String(k)]=o.rev});
+  let its=[...new Set([...Object.keys(cm),...Object.keys(prv)])].map(k=>({k,cur:cm[k]||0,prev:prv[k]||0})).filter(x=>x.cur||x.prev).sort((x,y)=>(y.cur-x.cur)||(y.prev-x.prev));
+  if(its.length>10){const rest=its.slice(10);its=its.slice(0,10);its.push({k:`Khác (${rest.length})`,cur:rest.reduce((s,x)=>s+x.cur,0),prev:rest.reduce((s,x)=>s+x.prev,0)})}
+  let bar;
+  if(!its.length)bar=none('So sánh doanh thu các kỳ');
+  else{
+    BARQ.push({id:pre+'-cmp',items:its});
+    bar=`<div class="pbox"><div class="k">So sánh doanh thu các kỳ <span class="mu">· cột trái nhạt = kỳ liền trước, cột phải đậm = kỳ này · </span><span class="pill p-ok">tăng</span> <span class="pill p-warn">duy trì (±${CFG.TREND.stable}%)</span> <span class="pill p-bad">giảm</span></div><div class="pc tall"><canvas id="${pre}-cmp"></canvas></div></div>`;
+  }
+  return `<div class="pies2">${pie}${bar}</div><div class="mu" style="margin-bottom:10px">Biểu đồ tròn chỉ tính các dòng có doanh thu dương, tối đa 8 dòng lớn nhất, phần còn lại gộp vào "Khác". Biểu đồ cột hiển thị tối đa 10 dòng lớn nhất, phần còn lại gộp vào "Khác"; màu theo thay đổi doanh thu kỳ này so với kỳ liền trước cùng độ dài.</div>`;
 }
 function drawPies(){
-  if(typeof Chart==='undefined'){PIEQ=[];return}
+  if(typeof Chart==='undefined'){PIEQ=[];BARQ=[];return}
   const bg=getComputedStyle(document.documentElement).getPropertyValue('--card').trim();
   PIEQ.forEach(p=>{
     const el=$('#'+p.id);if(!el)return;
@@ -705,10 +735,23 @@ function drawPies(){
       data:{labels:p.labels.map(shortTxt),datasets:[{data:p.values,borderColor:bg,borderWidth:1,
         backgroundColor:p.labels.map((_,i)=>(p.other&&i===p.labels.length-1)?PIE_OTHER:PIE_COLORS[i%PIE_COLORS.length])}]},
       options:{responsive:true,maintainAspectRatio:false,plugins:{
-        legend:{position:window.innerWidth<600?'bottom':'right',labels:{boxWidth:10,font:{size:11}}},
+        legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}},
         tooltip:{callbacks:{title:c=>p.labels[c[0].dataIndex],label:c=>`${f(c.parsed)} (${f(c.parsed/tot*100,1)}%)`}}}}}));
   });
   PIEQ=[];
+  BARQ.forEach(p=>{
+    const el=$('#'+p.id);if(!el)return;
+    const st=p.items.map(x=>growthSt(x.cur,x.prev));
+    BARS.push(new Chart(el,{type:'bar',
+      data:{labels:p.items.map(x=>wrapLbl(x.k)),datasets:[
+        {label:'Kỳ trước',data:p.items.map(x=>x.prev),backgroundColor:st.map(k=>GROW_COLORS[k]+'55'),borderColor:st.map(k=>GROW_COLORS[k]),borderWidth:1},
+        {label:'Kỳ này',data:p.items.map(x=>x.cur),backgroundColor:st.map(k=>GROW_COLORS[k])}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{
+        title:c=>p.items[c[0].dataIndex].k,
+        label:c=>{const x=p.items[c.dataIndex],base=`${c.dataset.label}: ${f(c.parsed.y)}`;return(c.datasetIndex===1&&x.prev)?`${base} (${x.cur>=x.prev?'▲':'▼'} ${f(Math.abs((x.cur-x.prev)/Math.abs(x.prev)*100),1)}%)`:base}}}},
+        scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:0,minRotation:0,font:{size:10}}},y:{ticks:{callback:v=>f(v/1e6,1)+'M'}}}}}));
+  });
+  BARQ=[];
 }
 const catOf=nm=>{const n=norm(nm);for(const c of CFG.CATEGORIES){if(c.kw.some(k=>n.includes(k)))return c.name}return CFG.CATEGORY_OTHER};
 function catCard(pj,a,b,pa,pb){
@@ -724,15 +767,22 @@ function catCard(pj,a,b,pa,pb){
   if(COL.canOrd>=0){hd.push('Số đơn hủy');if(COL.ord>=0)hd.push('Tỷ lệ hoàn hủy')}
   if(COL.canRev>=0)hd.push('DT hoàn hủy');
   const list=order.map(n=>`<div style="margin-top:4px"><b>${esc(n)}</b>: ${prods[n].size?[...prods[n]].map(esc).join('; '):'—'}</div>`).join('');
-  return `<div class="card"><h2>Doanh thu thực tế theo Danh mục</h2>${pieHtml('pie-cat',rows)}<div class="sc">${tbl(hd,rows.map(([n,o])=>{
+  const body=rows.map(([n,o])=>{
     const r=[esc(n),f(o.rev),prv[n]?dHtml(pch(o.rev,prv[n]),true):(o.rev?'<span class="t-nu">mới</span>':'—')];
     if(COL.ord>=0)r.push(f(o.ord));
     if(COL.canOrd>=0){r.push(f(o.canOrd));if(COL.ord>=0){const rt=o.ord?o.canOrd/o.ord*100:null;r.push(rt===null?'—':pill(f(rt,1)+'%',stAbs(rt,CFG.CANCEL_RATE)))}}
     if(COL.canRev>=0)r.push(f(o.canRev));
-    return r}))}</div><details style="margin-top:8px"><summary class="mu" style="cursor:pointer">Xem sản phẩm thuộc từng danh mục (kỳ đang xem)</summary><div class="mu">${list}</div></details></div>`;
+    return r});
+  const tot={rev:0,ord:0,canOrd:0,canRev:0};rows.forEach(([n,o])=>{tot.rev+=o.rev;tot.ord+=o.ord;tot.canOrd+=o.canOrd;tot.canRev+=o.canRev});
+  const prevTot=Object.values(prv).reduce((s2,v)=>s2+v,0);
+  const tcells=['Tổng',f(tot.rev),prevTot?dHtml(pch(tot.rev,prevTot),true):(tot.rev?'<span class="t-nu">mới</span>':'—')];
+  if(COL.ord>=0)tcells.push(f(tot.ord));
+  if(COL.canOrd>=0){tcells.push(f(tot.canOrd));if(COL.ord>=0){const rt=tot.ord?tot.canOrd/tot.ord*100:null;tcells.push(rt===null?'—':pill(f(rt,1)+'%',stAbs(rt,CFG.CANCEL_RATE)))}}
+  if(COL.canRev>=0)tcells.push(f(tot.canRev));
+  return `<div class="card"><h2>Doanh thu thực tế theo Danh mục</h2>${revVisHtml('pie-cat',rows,prv)}<div class="sc">${tblT(hd,body,tcells)}</div><details style="margin-top:8px"><summary class="mu" style="cursor:pointer">Xem sản phẩm thuộc từng danh mục (kỳ đang xem)</summary><div class="mu">${list}</div></details></div>`;
 }
 function revDims(a,b,pa,pb){
-  PIES.forEach(c=>c.destroy());PIES=[];PIEQ=[];
+  PIES.forEach(c=>c.destroy());PIES=[];PIEQ=[];BARS.forEach(c=>c.destroy());BARS=[];BARQ=[];
   const pj=DIMS.findIndex(i=>/san pham/.test(norm(RC[i]))&&!/nhom|danh muc|loai/.test(norm(RC[i])));
   let h='',done=false;
   DIMS.forEach((ci,j)=>{
@@ -743,12 +793,23 @@ function revDims(a,b,pa,pb){
       if(COL.ord>=0)hd.push('Số đơn');
       if(COL.canOrd>=0){hd.push('Đơn hoàn hủy');if(COL.ord>=0)hd.push('Tỷ lệ hoàn hủy')}
       if(COL.canRev>=0)hd.push('DT hoàn hủy');
-      h+=`<div class="card"><h2>Doanh thu thực tế theo ${esc(RC[ci])}</h2>${j===pj?pieHtml('pie-prod',rows):''}<div class="sc">${tbl(hd,rows.map(([k,o])=>{
+      const body=rows.map(([k,o])=>{
         const r=[esc(k),f(o.rev),f(t?o.rev/t*100:0,1)+'%',prv[k]?dHtml(pch(o.rev,prv[k]),true):'<span class="t-nu">mới</span>'];
         if(COL.ord>=0)r.push(f(o.ord));
         if(COL.canOrd>=0){r.push(f(o.canOrd));if(COL.ord>=0){const rt=o.ord?o.canOrd/o.ord*100:null;r.push(rt===null?'—':pill(f(rt,1)+'%',stAbs(rt,CFG.CANCEL_RATE)))}}
         if(COL.canRev>=0)r.push(f(o.canRev));
-        return r}))}</div></div>`}
+        return r});
+      let tblHtml;
+      if(j===pj){
+        const tot={rev:0,ord:0,canOrd:0,canRev:0};rows.forEach(([k,o])=>{tot.rev+=o.rev;tot.ord+=o.ord;tot.canOrd+=o.canOrd;tot.canRev+=o.canRev});
+        const prevTot=Object.values(prv).reduce((s2,v)=>s2+v,0);
+        const tcells=['Tổng',f(tot.rev),t?'100%':'—',prevTot?dHtml(pch(tot.rev,prevTot),true):'<span class="t-nu">mới</span>'];
+        if(COL.ord>=0)tcells.push(f(tot.ord));
+        if(COL.canOrd>=0){tcells.push(f(tot.canOrd));if(COL.ord>=0){const rt=tot.ord?tot.canOrd/tot.ord*100:null;tcells.push(rt===null?'—':pill(f(rt,1)+'%',stAbs(rt,CFG.CANCEL_RATE)))}}
+        if(COL.canRev>=0)tcells.push(f(tot.canRev));
+        tblHtml=tblT(hd,body,tcells);
+      }else tblHtml=tbl(hd,body);
+      h+=`<div class="card"><h2>Doanh thu thực tế theo ${esc(RC[ci])}</h2>${j===pj?revVisHtml('pie-prod',rows,prv):''}<div class="sc">${tblHtml}</div></div>`}
     if(j===pj){h+=costProductCard(pj,a,b)+catCard(pj,a,b,pa,pb)+costCatCard(pj,a,b);done=true}
   });
   if(!done)h+=costProductCard(-1,a,b)+catCard(-1,a,b,pa,pb)+costCatCard(-1,a,b);
@@ -764,6 +825,18 @@ function compare(){
   for(const r of FB){if(COSTOPT.exBr&&BR.has(String(r[1])))continue;g(key(r[0])).spend+=r[4]*vk}
   for(const r of REV){const o=g(key(r.date));o.rev+=r.rev;o.ord+=r.ord;o.canOrd+=r.canOrd;o.canRev+=r.canRev}
   const ks=Object.keys(m).sort().reverse();
+  if(typeof Chart!=='undefined'){
+    if(chartRef){chartRef.destroy();chartRef=null}
+    const ps=ks.slice(0,16).reverse(),rateOf=k=>{const o=m[k];return(COL.canOrd>=0&&COL.ord>=0&&o.ord>0)?o.canOrd/o.ord*100:null};
+    chartRef=new Chart($('#chRef'),{type:'bar',
+      data:{labels:ps.map(k=>u==='w'?k.slice(5):k),datasets:[
+        {type:'bar',label:'DT hoàn hủy',data:ps.map(k=>COL.canRev>=0?m[k].canRev:0),backgroundColor:'#ef444499',borderColor:'#ef4444',borderWidth:1,yAxisID:'y',order:2},
+        {type:'line',label:'Tỷ lệ hoàn hủy (%)',data:ps.map(rateOf),borderColor:'#1877f2',backgroundColor:'#1877f2',tension:.25,pointRadius:3,yAxisID:'y1',order:1}]},
+      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+        scales:{y:{position:'left',ticks:{callback:v=>f(v/1e6,1)+'M'},title:{display:true,text:'DT hoàn hủy'}},
+          y1:{position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>f(v,0)+'%'},title:{display:true,text:'Tỷ lệ hoàn hủy'}}},
+        plugins:{tooltip:{callbacks:{label:c=>c.datasetIndex===0?`DT hoàn hủy: ${f(c.parsed.y)}`:`Tỷ lệ hoàn hủy: ${c.parsed.y===null?'—':f(c.parsed.y,1)+'%'}`}}}}});
+  }
   $('#cmpopts').innerHTML=`<label><input type="checkbox" data-opt="vat"${COSTOPT.vat?' checked':''}> Cộng ${f(CFG.VAT*100,0)}% VAT vào chi tiêu</label><label><input type="checkbox" data-opt="exBr"${COSTOPT.exBr?' checked':''}> Chi tiêu không gồm Branding (loại chiến dịch Branding)</label>`;
   const hd=['Kỳ','Chi tiêu tổng','% chi tiêu','Số đơn thực','Doanh thu thực','% doanh thu thực','ROAS','Chi tiêu tổng / DT thực','Số đơn hoàn hủy','DT hoàn hủy','Tỷ lệ hoàn hủy'];
   $('#cmp').innerHTML=tbl(hd,ks.slice(0,16).map((k,i)=>{
@@ -833,6 +906,7 @@ $('#cmpopts').addEventListener('change',optHandler);
 $('#kpisec').addEventListener('change',optHandler);
 $('#best').addEventListener('change',e=>{const t=e.target;if(t&&t.id==='adsort'){ADSORT=t.value;if(ADCTX)bestAds(ADCTX.a,ADCTX.b,ADCTX.cur,[])}else optHandler(e)});
 $('#tbsize').addEventListener('change',()=>{TBSIZE=+$('#tbsize').value||5;TBPAGE=0;drawTb()});
+$('#tbsort').addEventListener('change',()=>{TBSORT=$('#tbsort').value;TBPAGE=0;drawTb()});
 $('#tbq').addEventListener('input',()=>{TBQ=$('#tbq').value;TBPAGE=0;drawTb()});
 $('#tbpager').addEventListener('click',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.dir)return;TBPAGE=Math.max(0,TBPAGE+(+t.dataset.dir));drawTb()});
 $('#best').addEventListener('click',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.pg)return;ADPAGE[t.dataset.pg]=Math.max(0,(ADPAGE[t.dataset.pg]||0)+(+t.dataset.dir));drawAds()});
@@ -846,7 +920,7 @@ function showPage(p,push){
   document.querySelectorAll('#nav .nb').forEach(b=>b.classList.toggle('on',b.dataset.page===p));
   const c=$('#content');if(c)c.scrollTop=0;
   if(push){try{history.replaceState(null,'','#'+p)}catch(e){}}
-  (window.requestAnimationFrame||setTimeout)(()=>{if(chart&&chart.resize)chart.resize();PIES.forEach(x=>x.resize&&x.resize())});
+  (window.requestAnimationFrame||setTimeout)(()=>{[chart,chartRef,...PIES,...BARS].forEach(x=>x&&x.resize&&x.resize())});
 }
 $('#brand').textContent=CFG.REPORT_NAME;
 $('#nav').addEventListener('click',e=>{const t=e.target.closest?e.target.closest('[data-page]'):e.target;if(t&&t.dataset&&t.dataset.page)showPage(t.dataset.page,true)});
