@@ -108,6 +108,22 @@ th{font-size:12px;color:var(--mu);font-weight:600}
 .pies2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;margin:4px 0 6px}
 @media(max-width:900px){.pies2{grid-template-columns:1fr}}
 .pc.tall{height:340px}
+:root{--ah:#fbf0d5;--ag:#dcebd5;--ab:#1d3fd4;--ar:#c0392b}
+:root[data-theme="dark"]{--ah:#4a4127;--ag:#27402b;--ab:#8ab4ff;--ar:#ff8a80}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-theme="dark"]){--ah:#4a4127;--ag:#27402b;--ab:#8ab4ff;--ar:#ff8a80}}
+.crt{border-collapse:collapse;font-size:12px;white-space:nowrap;width:max-content;min-width:100%}
+.crt th,.crt td{border:1px solid var(--bd);padding:4px 8px;text-align:right}
+.crt th{background:var(--ah);color:var(--tx);text-align:center;font-weight:700;font-size:12px;white-space:normal;line-height:1.25}
+.crt td:first-child,.crt th:first-child{text-align:left;position:sticky;left:0;z-index:1;min-width:230px;max-width:280px;white-space:normal}
+.crt td:first-child{background:var(--card)}
+.crt th:first-child{background:var(--ah)}
+.crt .ch td:first-child{padding-left:22px}
+.crt .cr-tot td,.crt .cr-tot td:first-child{background:var(--ag);color:var(--ab);font-weight:700}
+.crt .cr-cat td,.crt .cr-cat td:first-child{background:var(--ag);color:var(--ar);font-weight:700}
+.crt td.cm{font-weight:700}
+.ci{width:96px;text-align:right;border:1px solid var(--bd);border-radius:4px;padding:2px 4px;background:var(--card);color:var(--tx);font:inherit;font-size:12px}
+.ci::placeholder{color:var(--mu);opacity:.85}
+.ci:focus{outline:2px solid #1877f2}
 .bestgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-bottom:8px}
 .bestgrid .card{margin:0}
 .bn{font-weight:600;word-break:break-word}
@@ -126,6 +142,7 @@ th{font-size:12px;color:var(--mu);font-weight:600}
     <button class="nb" data-page="kpi">📈 Tiến độ KPI</button>
     <button class="nb" data-page="refund">↩️ Báo cáo hoàn hủy</button>
     <button class="nb" data-page="content">🖼️ Báo cáo content</button>
+    <button class="nb" data-page="cost">🧾 Báo cáo chi phí kênh</button>
   </nav>
 </aside>
 <div class="main">
@@ -207,6 +224,13 @@ th{font-size:12px;color:var(--mu);font-weight:600}
   <div id="best"></div>
 </section>
 
+<section class="page" id="pg-cost" hidden>
+  <div class="card"><h2>Báo cáo chi phí kênh <span class="mu" style="font-weight:400">bảng kế toán · di chuột vào từng ô để xem công thức</span></h2>
+    <div class="opts"><span class="mu">Chi phí Branding được chia theo tỷ lệ doanh thu, chỉ cho sản phẩm có chi tiêu ads trong kỳ.</span><button class="lnk" id="crclear" style="font-size:13px">Xóa số đã nhập của tháng này</button><span class="mu" id="crstate"></span></div>
+    <div class="sc" id="crwrap"></div>
+    <div id="crnote"></div></div>
+</section>
+
 </main>
 <footer class="foot">
   <div class="fbar"><span class="mu">Cách tô màu:</span><span class="pill p-ok">Xanh lá = tốt</span><span class="pill p-warn">Vàng = cần lưu ý</span><span class="pill p-bad">Đỏ = cần xem xét ngay</span><button class="lnk" id="legbtn">Chi tiết ▴</button></div>
@@ -233,6 +257,21 @@ const CFG={
   CATEGORY_OTHER:'Sản phẩm khác',
   KPI_PRODUCT_CP_INCLUDES_VAT:true,   // CP KPI từng sản phẩm nhập trong tab KPI_FB đã gồm VAT (bảng sẽ chia cho 1,1 để so với "CP QC thực*" chưa VAT)
   TREND:{stable:5},                   // bảng chi tiết: thay đổi so với kỳ trước dưới mức này (%) = duy trì (vàng); tốt lên từ mức này = xanh; xấu đi từ mức này = đỏ
+  COSTREP:{                           // tab "Báo cáo chi phí kênh"
+    cats:[                            // danh mục -> các sản phẩm (mã trong CFG.PRODUCTS), theo thứ tự hiển thị
+      {label:'Máy xay nấu đa năng',children:['MSH-5in1','MSH-8in1','MSH-12in1']},
+      {label:'Máy ép chậm',children:['MEC-100w','MEC-130w','MEC-200w','MEC-250w']},
+      {label:'Máy xay cầm tay',children:['MXCT-3in1']},
+      {label:'Line nồi',children:['NCHN-16L']}
+    ],
+    other:'Khác',                      // sản phẩm/chiến dịch không thuộc các dòng trên (có ô nhập tay)
+    rowLabels:{'MSH-5in1':'Máy xay nấu đa năng 5in1','MSH-8in1':'Máy xay nấu đa năng 8in1','MSH-12in1':'Máy xay nấu đa năng 12in1','MEC-100w':'Máy ép chậm 100W','MEC-130w':'Máy ép 130W','MEC-200w':'Máy ép chậm 3s Nguyên quả 200W Pre','MEC-250w':'Máy ép Bigsize 250W','MXCT-3in1':'Máy xay cầm tay 3in1 - 450ml','NCHN-16L':'Nồi chiên hơi nước'},
+    accounts:[                        // cột L / M / T <- tài khoản quảng cáo (khớp theo tên hoặc ID)
+      {col:'L',label:'LazyTA04 VAT',match:['lazyta04'],ids:['5512191945540566']},
+      {col:'M',label:'LAZY 1,3 VAT',match:['lazy 1,3'],ids:[]},
+      {col:'T',label:'CPAS',match:['cpas'],ids:[]}
+    ]
+  },
   REPORT_NAME:'Báo cáo kênh FB',      // tên báo cáo hiển thị ở đầu menu trái
   VAT:0.10,                           // VAT cộng vào chi phí QC (ô "Cộng VAT" và các chỉ số "gồm VAT")
   OTHER_COST_PCT:0,                   // % hàng tặng & chi phí khác trên doanh thu (thẻ "Tổng CP / DT")
@@ -290,7 +329,8 @@ THEME_SEL.addEventListener('change',()=>{applyTheme(THEME_SEL.value);if(FBALL.le
 if(window.matchMedia)window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{if(FBALL.length)render()});
 let FBALL=[],FB=[],REV=[],COL={},DIMS=[],RC=[],NAMES={},BR=new Set(),MAXFB='',MAXREV='',chart,GEN='';
 
-let KPI=[],KPIP={},KPIUNK=[],CAMPFAM={};const COSTOPT={alloc:true,vat:false,exBr:false};   // exBr=false: chi tiêu tổng (gồm Branding); true: loại chiến dịch Branding
+let KPI=[],KPIP={},KPIUNK=[],CAMPFAM={};
+let CR={a:'',b:'',ym:[],edit:false,mode:'prop',unmatched:{}};const COSTOPT={alloc:true,vat:false,exBr:false};   // exBr=false: chi tiêu tổng (gồm Branding); true: loại chiến dịch Branding
 
 /* ===== Lọc theo tài khoản quảng cáo (TKQC) ===== */
 let ACC=[],SELACC=new Set(),CUR={};
@@ -436,7 +476,7 @@ function render(){
   $('#col3').innerHTML=cards(D_COL3,cur,prv,out);
   const brSpend=cur.spend-cur.spendNB;
   $('#realnote').textContent=`Chi tiêu Branding đã loại trong kỳ: ${f(brSpend)} (${BR.size} chiến dịch có chữ "${CFG.BRANDING_KEYWORD}" trong tên). Doanh thu thực lấy toàn bộ từ tab Doanh_thu.`;
-  chartDaily(a,b);levelTable(a,b,pa,pb);revDims(a,b,pa,pb);
+  chartDaily(a,b);levelTable(a,b,pa,pb);revDims(a,b,pa,pb);drawCostRep(a,b);
   const defs=D_CANCEL.filter(d=>COL[d.need]>=0);
   $('#cancel').innerHTML=cards(defs,cur,prv,out);
   $('#cancelnote').innerHTML=defs.length?(COL.ord<0&&COL.canOrd>=0?'<div class="note st-warn">Chưa nhận diện được cột tổng số đơn trong tab Doanh_thu nên chưa tính được tỷ lệ đơn hoàn hủy.</div>':''):
@@ -910,8 +950,169 @@ $('#tbsort').addEventListener('change',()=>{TBSORT=$('#tbsort').value;TBPAGE=0;d
 $('#tbq').addEventListener('input',()=>{TBQ=$('#tbq').value;TBPAGE=0;drawTb()});
 $('#tbpager').addEventListener('click',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.dir)return;TBPAGE=Math.max(0,TBPAGE+(+t.dataset.dir));drawTb()});
 $('#best').addEventListener('click',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.pg)return;ADPAGE[t.dataset.pg]=Math.max(0,(ADPAGE[t.dataset.pg]||0)+(+t.dataset.dir));drawAds()});
+/* ===== Báo cáo chi phí kênh (bảng kế toán) ===== */
+const CR_KEY='fbreport.costrep.v1',CR_COLS=['B','C','D','E','F','G','H','I','J','K','L','M','T','U','V','W','X','Y'];
+const CR_IN=['G','H','I','J','V','X','Y'],CR_SUM=['B','C','D','F','G','H','I','J','K','L','M','T','U','V','W','X','Y'];
+const CR_HEAD=[
+ ['B','SL','Số lượng đơn hàng thực tế = Số đơn mua − Số đơn hoàn hủy (tab Doanh_thu: So_Don_Mua − So_Don_Hoan).'],
+ ['C','CHI PHÍ TỔNG (1)+(2)+(3)+(4)+(5)','C = F + G + H + I + J (Quảng cáo FB + KOC + Thuế/Phí quảng cáo + Livestream + Hàng tặng).'],
+ ['D','DOANH THU','Tổng doanh thu thực (cột Doanh_thu của tab Doanh_thu, đã trừ hoàn) của từng sản phẩm trong kỳ lọc.'],
+ ['E','CHI PHÍ/DOANH THU','E = C ÷ D × 100 (hiển thị 2 số thập phân). Nếu D ≤ 0 thì hiển thị 0,00%.'],
+ ['F','QUẢNG CÁO FB (1)','F = cột U (Chi phí FB B2C).'],
+ ['G','KOC (2)','Nhập tay trên dòng sản phẩm. Dòng danh mục và dòng tổng tự cộng.'],
+ ['H','Thuế/Phí quảng cáo (3)','Nhập tay trên dòng sản phẩm. Dòng danh mục và dòng tổng tự cộng.'],
+ ['I','Livestream (4)','Nhập tay trên dòng sản phẩm. Dòng danh mục và dòng tổng tự cộng.'],
+ ['J','HÀNG TẶNG (5)','Nhập tay trên dòng sản phẩm. Dòng danh mục và dòng tổng tự cộng.'],
+ ['K','TỔNG TK FB','K = L + M + T (tổng chi tiêu các tài khoản quảng cáo).'],
+ ['L','LazyTA04 VAT','Chi tiêu quảng cáo tại tài khoản LazyTA04 của các chiến dịch có mã sản phẩm trong tên + phần chi phí chiến dịch Branding được chia cho dòng đó theo tỷ lệ doanh thu.'],
+ ['M','LAZY 1,3 VAT','Giống cột L nhưng cho tài khoản LAZY 1,3 (hiện chưa có dữ liệu nên bằng 0).'],
+ ['T','CPAS','Giống cột L nhưng cho tài khoản CPAS (hiện chưa có dữ liệu nên bằng 0).'],
+ ['U','CHI PHÍ FB B2C','U = K − (V + W + X).'],
+ ['V','CHI PHÍ FB B2B','Nhập tay trên dòng sản phẩm. Dòng danh mục và dòng tổng tự cộng.'],
+ ['W','CHI PHÍ BRAND','Phần chi phí chiến dịch Branding được chia cho dòng này (tự động, theo tỷ lệ doanh thu, chỉ chia cho sản phẩm có chi tiêu ads trong kỳ lọc). Không nhập tay.'],
+ ['X','CPAS SHOPEE','Nhập tay trên dòng sản phẩm. Dòng danh mục và dòng tổng tự cộng.'],
+ ['Y','VAT','Nhập tay trên dòng sản phẩm. Dòng danh mục và dòng tổng tự cộng.']
+];
+const crLoad=()=>{try{return JSON.parse(localStorage.getItem(CR_KEY)||'{}')}catch(e){return{}}};
+const crSave=o=>{try{localStorage.setItem(CR_KEY,JSON.stringify(o))}catch(e){}};
+const prodIdx=()=>DIMS.findIndex(i=>/san pham/.test(norm(RC[i]))&&!/nhom|danh muc|loai/.test(norm(RC[i])));
+function crMonths(a,b){const out=[];let y=+a.slice(0,4),m=+a.slice(5,7);const ey=+b.slice(0,4),em=+b.slice(5,7);
+  while(y<ey||(y===ey&&m<=em)){out.push(`${y}-${pad(m)}`);m++;if(m>12){m=1;y++}}return out}
+function crLabel(a,b){
+  if(a.slice(0,7)===b.slice(0,7))return `THÁNG ${b.slice(5,7)} (${a.slice(8,10)}-${b.slice(8,10)})`;
+  return `${a.slice(8,10)}/${a.slice(5,7)}/${a.slice(0,4)} - ${b.slice(8,10)}/${b.slice(5,7)}/${b.slice(0,4)}`;
+}
+function crMan(store,k,c){let v;for(const ym of CR.ym){const x=store[ym]&&store[ym][k]&&store[ym][k][c];if(typeof x==='number'&&isFinite(x))v=(v||0)+x}return v}
+function crAcctCol(id){
+  const nm=norm((NAMES.account||{})[id]||'');
+  for(const a of CFG.COSTREP.accounts){if((a.ids||[]).includes(String(id))||a.match.some(m=>nm.includes(norm(m))))return a.col}
+  return null;
+}
+function crCompute(){
+  const {a,b}=CR,store=crLoad(),C=CFG.COSTREP,rowKey={};
+  C.cats.forEach(c=>c.children.forEach(k=>{rowKey[k]=k}));
+  const tgt=fam=>rowKey[fam]||'OTHER',leaves=[...C.cats.flatMap(c=>c.children),'OTHER'];
+  const R={};leaves.forEach(k=>{R[k]={ord:0,can:0,rev:0,own:{L:0,M:0,T:0}}});
+  const pj=prodIdx(),pool={L:0,M:0,T:0},cache={};CR.unmatched={};
+  for(const r of REV){if(r.date<a||r.date>b)continue;
+    const o=R[tgt(pj>=0?famOfName(String(r.dim[pj]??'')):'OTHER')];o.ord+=r.ord;o.can+=r.canOrd;o.rev+=r.rev}
+  for(const r of FB){if(r[0]<a||r[0]>b)continue;
+    const aid=r[13],noAcc=(aid===undefined||aid===null||aid==='');
+    let col=noAcc?C.accounts[0].col:cache[aid];
+    if(!noAcc&&col===undefined)col=cache[aid]=crAcctCol(String(aid));
+    if(!col){const nm=(NAMES.account||{})[aid]||aid;CR.unmatched[nm]=(CR.unmatched[nm]||0)+r[4];continue}
+    const cid=String(r[1]);
+    if(BR.has(cid))pool[col]+=r[4];else R[tgt(CAMPFAM[cid]||'OTHER')].own[col]+=r[4];
+  }
+  const share={};leaves.forEach(k=>{share[k]={L:0,M:0,T:0}});
+  for(const c of ['L','M','T']){const P=pool[c];if(!P)continue;
+    const rec=leaves.filter(k=>R[k].own[c]>0);
+    if(!rec.length){share.OTHER[c]+=P;continue}
+    const wt=k=>Math.max(R[k].rev,0),ws=rec.reduce((s2,k)=>s2+wt(k),0);   // trọng số = doanh thu dương của dòng có chi tiêu ads
+    rec.forEach(k=>{share[k][c]+=ws>0?P*wt(k)/ws:P/rec.length})}
+  const V={};
+  leaves.forEach(k=>{
+    const o=R[k],m=n=>crMan(store,k,n),g=n=>m(n)||0;
+    const Lc={L:o.own.L+share[k].L,M:o.own.M+share[k].M,T:o.own.T+share[k].T};
+    const K=Lc.L+Lc.M+Lc.T,auto=share[k].L+share[k].M+share[k].T,W=auto;
+    const U=K-(g('V')+W+g('X')),G=g('G'),H=g('H'),I=g('I'),J=g('J'),Cc=U+G+H+I+J,D=o.rev;
+    V[k]={B:o.ord-o.can,C:Cc,D,E:D>0?Cc/D*100:0,F:U,G,H,I,J,K,L:Lc.L,M:Lc.M,T:Lc.T,U,V:g('V'),W,X:g('X'),Y:g('Y'),_o:o,_auto:auto,_own:o.own,_share:share[k]};
+  });
+  const vis=k=>k==='OTHER'||CR_SUM.some(c=>Math.abs(V[k][c])>0.5)||V[k]._o.ord||V[k]._o.can||V[k]._o.rev;
+  const sumOf=ks=>{const t={};CR_SUM.forEach(c=>{t[c]=ks.reduce((s2,k)=>s2+V[k][c],0)});t.E=t.D>0?t.C/t.D*100:0;return t};
+  const rows=[{id:'tot',kind:'tot',label:'TỔNG',vals:sumOf(leaves),ks:leaves}];
+  for(const cat of C.cats){const kids=cat.children.filter(vis);if(!kids.length)continue;
+    rows.push({id:'cat:'+cat.label,kind:'cat',label:cat.label,vals:sumOf(kids),ks:kids});
+    kids.forEach(k=>rows.push({id:k,kind:'leaf',label:C.rowLabels[k]||k,vals:V[k],key:k}))}
+  rows.push({id:'OTHER',kind:'other',label:C.other,vals:V.OTHER,key:'OTHER'});
+  return {rows,store,pool};
+}
+const crInt=v=>f(Math.round(v)),crPct=v=>Number(v).toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+function crCell(row,c,store){
+  const v=row.vals,leaf=row.kind==='leaf'||row.kind==='other',ym=CR.ym[0]||'',ml='theo tỷ lệ doanh thu, chỉ chia cho sản phẩm có chi tiêu ads trong kỳ lọc';
+  const parts=col=>row.ks?row.ks.map(k=>crInt(crCellVal(k,col))).join(' + '):'';
+  let txt,title='',cls='',edit=false,val='',ph='';
+  if(c==='E'){txt=crPct(v.E);const st=(v.D>0&&v.C>0)?stAbs(v.E,CFG.COST_RATIO):'nu';cls='cm '+(st==='nu'?'':'t-'+st);
+    title=`E = C ÷ D × 100\n= ${crInt(v.C)} ÷ ${crInt(v.D)} = ${txt}\n(nếu D ≤ 0 thì hiển thị 0,00%)`}
+  else{
+    txt=crInt(v[c]);
+    if(!leaf){
+      title=`${c} = tổng các dòng sản phẩm${row.kind==='cat'?' của "'+row.label+'"':' (toàn bộ)'}\n= ${row.ks.length>8?'tổng '+row.ks.length+' dòng':parts(c)} = ${txt}`;
+    }else if(c==='B')title=`B = Số đơn mua − Số đơn hoàn hủy\n= ${f(v._o.ord)} − ${f(v._o.can)} = ${txt}\nNguồn: tab Doanh_thu (So_Don_Mua, So_Don_Hoan) của sản phẩm "${row.label}"`;
+    else if(c==='C')title=`C = F + G + H + I + J\n= ${crInt(v.F)} + ${crInt(v.G)} + ${crInt(v.H)} + ${crInt(v.I)} + ${crInt(v.J)} = ${txt}`;
+    else if(c==='D')title=`D = tổng cột Doanh_thu (doanh thu thực, đã trừ hoàn) của "${row.label}" trong kỳ lọc = ${txt}`;
+    else if(c==='F')title=`F = cột U = ${txt}`;
+    else if(c==='K')title=`K = L + M + T\n= ${crInt(v.L)} + ${crInt(v.M)} + ${crInt(v.T)} = ${txt}`;
+    else if(c==='W')title=`W = phần chi phí Branding được chia cho "${row.label}" (tự động, không nhập tay)\n= ${crInt(v._share.L)} (TK L) + ${crInt(v._share.M)} (TK M) + ${crInt(v._share.T)} (TK T) = ${txt}\nCách chia: ${ml}; doanh thu dòng này = ${crInt(v.D)}`;
+    else if(c==='U')title=`U = K − (V + W + X)\n= ${crInt(v.K)} − (${crInt(v.V)} + ${crInt(v.W)} + ${crInt(v.X)}) = ${txt}`;
+    else if(c==='L'||c==='M'||c==='T'){
+      const ac=CFG.COSTREP.accounts.find(x=>x.col===c);
+      title=`${c} = chi tiêu quảng cáo tại tài khoản "${ac?ac.label:c}" của các chiến dịch thuộc "${row.label}" (${crInt(v._own[c])}) + phần chi phí chiến dịch Branding được chia (${crInt(v._share[c])}; cách chia: ${ml})\n= ${txt}`;
+    }
+    if(leaf&&CR_IN.includes(c)){
+      const man=crMan(store,row.key,c);
+      title=`${(CR_HEAD.find(h=>h[0]===c)||[])[1]||c} = nhập tay trên dòng này, lưu theo tháng ${ym}. Dòng danh mục và dòng tổng tự cộng.\nĐang dùng: ${txt}`;
+      if(CR.edit){edit=true;val=man===undefined?'':crInt(man);ph=''}
+    }
+  }
+  return {txt,title,cls,edit,val,ph};
+}
+const crCellVal=(k,c)=>CR._V&&CR._V[k]?CR._V[k][c]:0;
+function crTd(row,c,store){
+  const cell=crCell(row,c,store);
+  if(cell.edit)return `<td title="${esc(cell.title)}"><input class="ci" data-r="${esc(row.key)}" data-c="${c}" value="${esc(cell.val)}" placeholder="${esc(cell.ph)}" title="${esc(cell.title)}" inputmode="numeric" autocomplete="off"></td>`;
+  return `<td data-id="${esc(row.id+'|'+c)}" class="${cell.cls}" title="${esc(cell.title)}">${cell.txt}</td>`;
+}
+function crHtml(m){
+  const g1=CR_HEAD.slice(0,9),g2=CR_HEAD.slice(9,13),g3=CR_HEAD.slice(13);
+  const th=h=>`<th title="${esc(h[2])}">${esc(h[1])}</th>`;
+  const head=`<thead><tr><th class="cm" title="Tháng và khoảng ngày theo bộ lọc tổng của báo cáo">${esc(crLabel(CR.a,CR.b))}</th><th colspan="9">FACEBOOK - WEB - HOTLINE - CSKH</th><th colspan="4">CHI TIẾT CÁC TÀI KHOẢN QUẢNG CÁO</th><th colspan="5">NỘI BỘ<br>PHÂN BỔ CHI PHÍ QUẢNG CÁO</th></tr><tr><th>BẢNG KẾ TOÁN</th>${[...g1,...g2,...g3].map(th).join('')}</tr></thead>`;
+  const body=m.rows.map(r=>{
+    const cls=r.kind==='tot'?'cr-tot':(r.kind==='cat'||r.kind==='other')?'cr-cat':'ch';
+    const lt=r.kind==='tot'?'Tổng của tất cả các dòng sản phẩm':(r.kind==='cat'?`Danh mục: tổng các sản phẩm ${r.ks.map(k=>CFG.COSTREP.rowLabels[k]||k).join(', ')}`:(r.kind==='other'?'Khác = doanh thu của sản phẩm chưa có tên trong danh sách, chi tiêu của chiến dịch không có mã sản phẩm, và các khoản nhập tay':`Sản phẩm: ${r.label} (các chiến dịch có mã trong CFG.PRODUCTS)`));
+    return `<tr class="${cls}"><td title="${esc(lt)}">${esc(r.label)}</td>${CR_COLS.map(c=>crTd(r,c,m.store)).join('')}</tr>`}).join('');
+  return `<table class="crt" id="crtbl">${head}<tbody>${body}</tbody></table>`;
+}
+function crPatch(m){
+  const idx={};
+  m.rows.forEach(r=>{CR_COLS.forEach(c=>{const cell=crCell(r,c,m.store);if(!cell.edit)idx[r.id+'|'+c]=cell})});
+  document.querySelectorAll('#crwrap [data-id]').forEach(el=>{const cell=idx[el.dataset.id];if(!cell)return;el.textContent=cell.txt;el.title=cell.title;el.className=cell.cls});
+  document.querySelectorAll('#crwrap input.ci').forEach(el=>{const row=m.rows.find(r=>r.key===el.dataset.r);if(!row)return;const cell=crCell(row,el.dataset.c,m.store);el.placeholder=cell.ph;el.title=cell.title});
+}
+function crRecalc(patch){
+  const m=crCompute();CR._V={};m.rows.forEach(r=>{if(r.key)CR._V[r.key]=r.vals});
+  // tính lại một lần nữa để các ô tổng có _V đầy đủ khi tạo tiêu đề
+  const m2=crCompute();
+  if(patch)crPatch(m2);else $('#crwrap').innerHTML=crHtml(m2);
+  return m2;
+}
+function drawCostRep(a,b){
+  CR.a=a;CR.b=b;CR.ym=crMonths(a,b);CR.edit=CR.ym.length===1;
+  const m=crRecalc(false);
+  $('#crstate').textContent=CR.edit?`Số nhập tay được lưu trong trình duyệt này, theo tháng ${CR.ym[0]}.`:'Kỳ lọc trải nhiều tháng: các ô nhập tay chỉ hiển thị tổng các tháng. Chọn kỳ nằm trong một tháng để nhập.';
+  $('#crclear').disabled=!CR.edit;
+  const um=Object.entries(CR.unmatched);
+  $('#crnote').innerHTML=(um.length?`<div class="note st-warn">Có chi tiêu ở tài khoản quảng cáo chưa gán cột L / M / T nên chưa nằm trong bảng: ${um.map(([n,v])=>esc(n)+' ('+f(v)+')').join('; ')}. Thêm tài khoản vào CFG.COSTREP.accounts.</div>`:'')+
+   `<div class="mu" style="margin-top:6px">Quy ước: SL = số đơn mua − số đơn hoàn hủy; doanh thu = cột Doanh_thu (thuần). Chi phí chiến dịch gắn vào sản phẩm theo mã trong tên chiến dịch (CFG.PRODUCTS); chiến dịch chứa chữ "${esc(CFG.BRANDING_KEYWORD)}" được cộng lại rồi chia cho các sản phẩm có chi tiêu ads trong kỳ lọc theo tỷ lệ doanh thu (doanh thu cao chịu nhiều hơn; sản phẩm không có chi tiêu ads thì không được chia; nếu tất cả sản phẩm có chi tiêu đều không có doanh thu dương thì chia đều). Phần chia nằm trong cột L (và M, T) và hiển thị ở cột W, không nhập tay. Các sản phẩm chưa có dữ liệu trong kỳ lọc không hiển thị. Dòng "${esc(CFG.COSTREP.other)}" gom sản phẩm và chiến dịch không có trong danh sách.</div>`;
+}
+$('#crwrap').addEventListener('change',e=>{
+  const t=e.target;if(!t||!t.dataset||!t.dataset.c||!CR.edit)return;
+  const st=crLoad(),ym=CR.ym[0],key=t.dataset.r,c=t.dataset.c,raw=String(t.value||'').trim();
+  st[ym]=st[ym]||{};st[ym][key]=st[ym][key]||{};
+  if(raw===''||!isFinite(num(raw)))delete st[ym][key][c];else st[ym][key][c]=num(raw);
+  if(!Object.keys(st[ym][key]).length)delete st[ym][key];
+  crSave(st);
+  if(raw!==''&&isFinite(num(raw)))t.value=crInt(num(raw));else t.value='';
+  crRecalc(true);
+});
+$('#crclear').addEventListener('click',()=>{
+  if(!CR.edit)return;
+  if(typeof confirm==='function'&&!confirm(`Xóa toàn bộ số đã nhập tay của tháng ${CR.ym[0]} (cột G, H, I, J, V, X, Y)?`))return;
+  const st=crLoad();delete st[CR.ym[0]];crSave(st);drawCostRep(CR.a,CR.b);
+});
+
 /* ===== Menu trái: chuyển trang ===== */
-const PAGES=['total','camp','rev','kpi','refund','content'];
+const PAGES=['total','camp','rev','kpi','refund','content','cost'];
 let CURPAGE='total';
 function showPage(p,push){
   if(!PAGES.includes(p))p='total';
