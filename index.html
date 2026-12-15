@@ -226,7 +226,7 @@ th{font-size:12px;color:var(--mu);font-weight:600}
 
 <section class="page" id="pg-cost" hidden>
   <div class="card"><h2>Báo cáo chi phí kênh <span class="mu" style="font-weight:400">bảng kế toán · di chuột vào từng ô để xem công thức</span></h2>
-    <div class="opts"><span class="mu">Chi phí Branding được chia theo tỷ lệ doanh thu, chỉ cho sản phẩm có chi tiêu ads trong kỳ.</span><button class="lnk" id="crclear" style="font-size:13px">Xóa số đã nhập của tháng này</button><span class="mu" id="crstate"></span></div>
+    <div class="opts"><label>Chi phí Brand (cột W) = <input id="crpct" class="ci" style="width:72px" inputmode="decimal" autocomplete="off" placeholder="—"> % × chi tiêu ads của sản phẩm</label><button class="lnk" id="crclear" style="font-size:13px">Xóa số đã nhập của tháng này</button><span class="mu" id="crstate"></span></div>
     <div class="sc" id="crwrap"></div>
     <div id="crnote"></div></div>
 </section>
@@ -969,7 +969,7 @@ const CR_HEAD=[
  ['T','CPAS','Giống cột L nhưng cho tài khoản CPAS (hiện chưa có dữ liệu nên bằng 0).'],
  ['U','CHI PHÍ FB B2C','U = K − (V + W + X).'],
  ['V','CHI PHÍ FB B2B','Nhập tay trên dòng sản phẩm. Dòng danh mục và dòng tổng tự cộng.'],
- ['W','CHI PHÍ BRAND','Phần chi phí chiến dịch Branding được chia cho dòng này (tự động, theo tỷ lệ doanh thu, chỉ chia cho sản phẩm có chi tiêu ads trong kỳ lọc). Không nhập tay.'],
+ ['W','CHI PHÍ BRAND','W = tỷ lệ % Brand (nhập ở ô phía trên bảng) × chi tiêu ads của dòng. Chỉ dòng có chi tiêu ads mới có phần Brand. Để trống ô % = dùng tỷ lệ thực tế của kỳ lọc (chi phí chiến dịch Branding ÷ chi tiêu ads). Không nhập trực tiếp vào cột W.'],
  ['X','CPAS SHOPEE','Nhập tay trên dòng sản phẩm. Dòng danh mục và dòng tổng tự cộng.'],
  ['Y','VAT','Nhập tay trên dòng sản phẩm. Dòng danh mục và dòng tổng tự cộng.']
 ];
@@ -992,7 +992,7 @@ function crCompute(){
   const {a,b}=CR,store=crLoad(),C=CFG.COSTREP,rowKey={};
   C.cats.forEach(c=>c.children.forEach(k=>{rowKey[k]=k}));
   const tgt=fam=>rowKey[fam]||'OTHER',leaves=[...C.cats.flatMap(c=>c.children),'OTHER'];
-  const R={};leaves.forEach(k=>{R[k]={ord:0,can:0,rev:0,own:{L:0,M:0,T:0}}});
+  const R={},ownM={};leaves.forEach(k=>{R[k]={ord:0,can:0,rev:0,own:{L:0,M:0,T:0}};ownM[k]={}});
   const pj=prodIdx(),pool={L:0,M:0,T:0},cache={};CR.unmatched={};
   for(const r of REV){if(r.date<a||r.date>b)continue;
     const o=R[tgt(pj>=0?famOfName(String(r.dim[pj]??'')):'OTHER')];o.ord+=r.ord;o.can+=r.canOrd;o.rev+=r.rev}
@@ -1002,7 +1002,7 @@ function crCompute(){
     if(!noAcc&&col===undefined)col=cache[aid]=crAcctCol(String(aid));
     if(!col){const nm=(NAMES.account||{})[aid]||aid;CR.unmatched[nm]=(CR.unmatched[nm]||0)+r[4];continue}
     const cid=String(r[1]);
-    if(BR.has(cid))pool[col]+=r[4];else R[tgt(CAMPFAM[cid]||'OTHER')].own[col]+=r[4];
+    if(BR.has(cid))pool[col]+=r[4];else{const kk=tgt(CAMPFAM[cid]||'OTHER'),mm=String(r[0]).slice(0,7);R[kk].own[col]+=r[4];ownM[kk][mm]=(ownM[kk][mm]||0)+r[4]}
   }
   const share={};leaves.forEach(k=>{share[k]={L:0,M:0,T:0}});
   for(const c of ['L','M','T']){const P=pool[c];if(!P)continue;
@@ -1010,11 +1010,14 @@ function crCompute(){
     if(!rec.length){share.OTHER[c]+=P;continue}
     const wt=k=>Math.max(R[k].rev,0),ws=rec.reduce((s2,k)=>s2+wt(k),0);   // trọng số = doanh thu dương của dòng có chi tiêu ads
     rec.forEach(k=>{share[k][c]+=ws>0?P*wt(k)/ws:P/rec.length})}
+  const ownTot=leaves.reduce((s2,k)=>s2+R[k].own.L+R[k].own.M+R[k].own.T,0),poolTot=pool.L+pool.M+pool.T,ratioAuto=ownTot>0?poolTot/ownTot*100:0;
+  const pctOf=ym=>{const x=store[ym]&&store[ym]._pct;return(typeof x==='number'&&isFinite(x))?x:ratioAuto};
+  CR.pctInfo={auto:ratioAuto,vals:CR.ym.map(ym=>({ym,pct:pctOf(ym),manual:!!(store[ym]&&typeof store[ym]._pct==='number')}))};
   const V={};
   leaves.forEach(k=>{
     const o=R[k],m=n=>crMan(store,k,n),g=n=>m(n)||0;
     const Lc={L:o.own.L+share[k].L,M:o.own.M+share[k].M,T:o.own.T+share[k].T};
-    const K=Lc.L+Lc.M+Lc.T,auto=share[k].L+share[k].M+share[k].T,W=auto;
+    const K=Lc.L+Lc.M+Lc.T,auto=share[k].L+share[k].M+share[k].T,W=CR.ym.reduce((s2,ym)=>s2+pctOf(ym)/100*(ownM[k][ym]||0),0);
     const U=K-(g('V')+W+g('X')),G=g('G'),H=g('H'),I=g('I'),J=g('J'),Cc=U+G+H+I+J,D=o.rev;
     V[k]={B:o.ord-o.can,C:Cc,D,E:D>0?Cc/D*100:0,F:U,G,H,I,J,K,L:Lc.L,M:Lc.M,T:Lc.T,U,V:g('V'),W,X:g('X'),Y:g('Y'),_o:o,_auto:auto,_own:o.own,_share:share[k]};
   });
@@ -1025,9 +1028,9 @@ function crCompute(){
     rows.push({id:'cat:'+cat.label,kind:'cat',label:cat.label,vals:sumOf(kids),ks:kids});
     kids.forEach(k=>rows.push({id:k,kind:'leaf',label:C.rowLabels[k]||k,vals:V[k],key:k}))}
   rows.push({id:'OTHER',kind:'other',label:C.other,vals:V.OTHER,key:'OTHER'});
-  return {rows,store,pool};
+  return {rows,store,pool,ratioAuto};
 }
-const crInt=v=>f(Math.round(v)),crPct=v=>Number(v).toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+const crPctIn=v=>Number(v).toLocaleString('vi-VN',{maximumFractionDigits:2}),crInt=v=>f(Math.round(v)),crPct=v=>Number(v).toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
 function crCell(row,c,store){
   const v=row.vals,leaf=row.kind==='leaf'||row.kind==='other',ym=CR.ym[0]||'',ml='theo tỷ lệ doanh thu, chỉ chia cho sản phẩm có chi tiêu ads trong kỳ lọc';
   const parts=col=>row.ks?row.ks.map(k=>crInt(crCellVal(k,col))).join(' + '):'';
@@ -1043,7 +1046,9 @@ function crCell(row,c,store){
     else if(c==='D')title=`D = tổng cột Doanh_thu (doanh thu thực, đã trừ hoàn) của "${row.label}" trong kỳ lọc = ${txt}`;
     else if(c==='F')title=`F = cột U = ${txt}`;
     else if(c==='K')title=`K = L + M + T\n= ${crInt(v.L)} + ${crInt(v.M)} + ${crInt(v.T)} = ${txt}`;
-    else if(c==='W')title=`W = phần chi phí Branding được chia cho "${row.label}" (tự động, không nhập tay)\n= ${crInt(v._share.L)} (TK L) + ${crInt(v._share.M)} (TK M) + ${crInt(v._share.T)} (TK T) = ${txt}\nCách chia: ${ml}; doanh thu dòng này = ${crInt(v.D)}`;
+    else if(c==='W'){const own=v._own.L+v._own.M+v._own.T,pv=(CR.pctInfo&&CR.pctInfo.vals)||[];
+      const ptxt=pv.length===1?`${crPctIn(pv[0].pct)}%`:'tỷ lệ của từng tháng',src=pv.length===1?(pv[0].manual?'nhập tay ở ô phía trên bảng':`tự động = chi phí Branding ÷ chi tiêu ads (${crPctIn(CR.pctInfo.auto)}%)`):'theo từng tháng';
+      title=`W (Chi phí Brand) = tỷ lệ % Brand × chi tiêu ads của "${row.label}"\n= ${ptxt} × ${crInt(own)} = ${txt}\nTỷ lệ: ${src}\nChỉ dòng có chi tiêu ads mới có phần Brand.`}
     else if(c==='U')title=`U = K − (V + W + X)\n= ${crInt(v.K)} − (${crInt(v.V)} + ${crInt(v.W)} + ${crInt(v.X)}) = ${txt}`;
     else if(c==='L'||c==='M'||c==='T'){
       const ac=CFG.COSTREP.accounts.find(x=>x.col===c);
@@ -1089,11 +1094,13 @@ function crRecalc(patch){
 function drawCostRep(a,b){
   CR.a=a;CR.b=b;CR.ym=crMonths(a,b);CR.edit=CR.ym.length===1;
   const m=crRecalc(false);
+  {const st0=crLoad(),mv=CR.edit&&st0[CR.ym[0]]&&typeof st0[CR.ym[0]]._pct==='number'?st0[CR.ym[0]]._pct:null,pi=$('#crpct');
+   pi.disabled=!CR.edit;pi.value=mv===null?'':crPctIn(mv);pi.placeholder=crPctIn(m.ratioAuto)}
   $('#crstate').textContent=CR.edit?`Số nhập tay được lưu trong trình duyệt này, theo tháng ${CR.ym[0]}.`:'Kỳ lọc trải nhiều tháng: các ô nhập tay chỉ hiển thị tổng các tháng. Chọn kỳ nằm trong một tháng để nhập.';
   $('#crclear').disabled=!CR.edit;
   const um=Object.entries(CR.unmatched);
   $('#crnote').innerHTML=(um.length?`<div class="note st-warn">Có chi tiêu ở tài khoản quảng cáo chưa gán cột L / M / T nên chưa nằm trong bảng: ${um.map(([n,v])=>esc(n)+' ('+f(v)+')').join('; ')}. Thêm tài khoản vào CFG.COSTREP.accounts.</div>`:'')+
-   `<div class="mu" style="margin-top:6px">Quy ước: SL = số đơn mua − số đơn hoàn hủy; doanh thu = cột Doanh_thu (thuần). Chi phí chiến dịch gắn vào sản phẩm theo mã trong tên chiến dịch (CFG.PRODUCTS); chiến dịch chứa chữ "${esc(CFG.BRANDING_KEYWORD)}" được cộng lại rồi chia cho các sản phẩm có chi tiêu ads trong kỳ lọc theo tỷ lệ doanh thu (doanh thu cao chịu nhiều hơn; sản phẩm không có chi tiêu ads thì không được chia; nếu tất cả sản phẩm có chi tiêu đều không có doanh thu dương thì chia đều). Phần chia nằm trong cột L (và M, T) và hiển thị ở cột W, không nhập tay. Các sản phẩm chưa có dữ liệu trong kỳ lọc không hiển thị. Dòng "${esc(CFG.COSTREP.other)}" gom sản phẩm và chiến dịch không có trong danh sách.</div>`;
+   `<div class="mu" style="margin-top:6px">Quy ước: SL = số đơn mua − số đơn hoàn hủy; doanh thu = cột Doanh_thu (thuần). Chi phí chiến dịch gắn vào sản phẩm theo mã trong tên chiến dịch (CFG.PRODUCTS); chiến dịch chứa chữ "${esc(CFG.BRANDING_KEYWORD)}" được cộng lại rồi chia cho các sản phẩm có chi tiêu ads trong kỳ lọc theo tỷ lệ doanh thu (doanh thu cao chịu nhiều hơn; sản phẩm không có chi tiêu ads thì không được chia; nếu tất cả sản phẩm có chi tiêu đều không có doanh thu dương thì chia đều). Phần chia này nằm trong cột L (và M, T). Cột W (Chi phí Brand) tính riêng: tỷ lệ % Brand nhập ở ô phía trên bảng × chi tiêu ads của dòng, chỉ dòng có chi tiêu ads mới có W; để trống ô % thì dùng tỷ lệ thực tế của kỳ lọc (chi phí Branding ÷ chi tiêu ads = ${crPctIn(m.ratioAuto)}%). Các sản phẩm chưa có dữ liệu trong kỳ lọc không hiển thị. Dòng "${esc(CFG.COSTREP.other)}" gom sản phẩm và chiến dịch không có trong danh sách.</div>`;
 }
 $('#crwrap').addEventListener('change',e=>{
   const t=e.target;if(!t||!t.dataset||!t.dataset.c||!CR.edit)return;
@@ -1105,9 +1112,17 @@ $('#crwrap').addEventListener('change',e=>{
   if(raw!==''&&isFinite(num(raw)))t.value=crInt(num(raw));else t.value='';
   crRecalc(true);
 });
+$('#crpct').addEventListener('change',()=>{
+  if(!CR.edit)return;
+  const st=crLoad(),ym=CR.ym[0],raw=String($('#crpct').value||'').trim();
+  const p=parseFloat(raw.replace('%','').replace(/\s/g,'').replace(',','.'));
+  st[ym]=st[ym]||{};
+  if(raw===''||!isFinite(p)||p<0){delete st[ym]._pct;$('#crpct').value=''}else{st[ym]._pct=p;$('#crpct').value=crPctIn(p)}
+  crSave(st);crRecalc(true);
+});
 $('#crclear').addEventListener('click',()=>{
   if(!CR.edit)return;
-  if(typeof confirm==='function'&&!confirm(`Xóa toàn bộ số đã nhập tay của tháng ${CR.ym[0]} (cột G, H, I, J, V, X, Y)?`))return;
+  if(typeof confirm==='function'&&!confirm(`Xóa toàn bộ số đã nhập tay của tháng ${CR.ym[0]} (cột G, H, I, J, V, X, Y và tỷ lệ % Brand)?`))return;
   const st=crLoad();delete st[CR.ym[0]];crSave(st);drawCostRep(CR.a,CR.b);
 });
 
