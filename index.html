@@ -1259,6 +1259,33 @@ function rpTableHtml(model){
     return `<tr class="${cls}"><td>${esc(r.label)}</td>${tds}</tr>`}).join('');
   return `<table class="rt" id="rptable">${cols}${head}<tbody>${body}</tbody></table>`;
 }
+function rpRefundTable(){
+  const pj=prodIdx();if(pj<0)return '';
+  const {cur,prv,t}=aggBy(r=>String(r.dim[pj]??'').trim()||'(trống)',RP.a,RP.b,RP.pa,RP.pb);
+  let rows=Object.entries(cur).sort((x,y)=>y[1].rev-x[1].rev);
+  if(!rows.length)return '';
+  const MAXR=24,prevTot=Object.values(prv).reduce((s2,v)=>s2+v,0);
+  if(rows.length>MAXR){   // quá nhiều sản phẩm: gộp phần đuôi vào một dòng "Khác" để vẫn vừa một trang
+    const rest=rows.slice(MAXR-1),nm=`Khác (${rest.length} sản phẩm)`,o={rev:0,ord:0,canOrd:0,canRev:0};let pv=0;
+    rest.forEach(([k,x])=>{o.rev+=x.rev;o.ord+=x.ord;o.canOrd+=x.canOrd;o.canRev+=x.canRev;pv+=prv[k]||0});
+    rows=rows.slice(0,MAXR-1);rows.push([nm,o]);prv[nm]=pv;
+  }
+  const hd=['Sản phẩm','Doanh thu','Tỷ trọng','So kỳ trước'];
+  if(COL.ord>=0)hd.push('Số đơn');
+  if(COL.canOrd>=0){hd.push('Đơn hoàn hủy');if(COL.ord>=0)hd.push('Tỷ lệ hoàn hủy')}
+  if(COL.canRev>=0)hd.push('DT hoàn hủy');
+  const cells=(label,o,pv,share)=>{
+    const r=[esc(label),f(o.rev),share,pv?dHtml(pch(o.rev,pv),true):'<span class="t-nu">mới</span>'];
+    if(COL.ord>=0)r.push(f(o.ord));
+    if(COL.canOrd>=0){r.push(f(o.canOrd));if(COL.ord>=0){const rt=o.ord?o.canOrd/o.ord*100:null;r.push(rt===null?'—':pill(f(rt,1)+'%',stAbs(rt,CFG.CANCEL_RATE)))}}
+    if(COL.canRev>=0)r.push(f(o.canRev));
+    return r;
+  };
+  const body=rows.map(([k,o])=>cells(k,o,prv[k],f(t?o.rev/t*100:0,1)+'%'));
+  const tot={rev:0,ord:0,canOrd:0,canRev:0};rows.forEach(([k,o])=>{tot.rev+=o.rev;tot.ord+=o.ord;tot.canOrd+=o.canOrd;tot.canRev+=o.canRev});
+  const tc=cells('Tổng',tot,prevTot,t?'100%':'—');
+  return tblT(hd,body,tc);
+}
 function rpSections(model){
   const {a,b,pa,pb}=RP,t=model.rows.find(r=>r.kind==='tot').vals,secs=[];
   secs.push({blocks:[`<div class="rsec" id="rp-s0">${rpSec0Inner(t,RP.prev)}</div>`]});
@@ -1274,7 +1301,8 @@ function rpSections(model){
     `<div class="rsec"><h3>3 · Báo cáo tình trạng kênh</h3><div class="card">${alertsHtml((LAST&&LAST.out)||[])}</div></div>`,
     `<div class="rsec"><h4>Chỉ số tổng kênh</h4><div class="grid">${cards(D_TOTAL,cur,prv,null)}</div></div>`]});
   const defs=D_CANCEL.filter(d=>COL[d.need]>=0);
-  secs.push({blocks:[`<div class="rsec"><h3>4 · Báo cáo hoàn hủy</h3>${defs.length?`<div class="g4">${cards(defs,cur,prv,null)}</div>`:'<div class="mu">Chưa nhận diện được cột hoàn hủy trong tab Doanh_thu.</div>'}</div>`]});
+  const rt=rpRefundTable();
+  secs.push({blocks:[`<div class="rsec"><h3>4 · Báo cáo hoàn hủy</h3>${defs.length?`<div class="g4">${cards(defs,cur,prv,null)}</div>`:'<div class="mu">Chưa nhận diện được cột hoàn hủy trong tab Doanh_thu.</div>'}</div>`].concat(rt?[`<div class="rsec"><h4>Doanh thu và hoàn hủy theo sản phẩm</h4>${rt}<div class="rfoot">Doanh thu = cột Doanh_thu (đã trừ hoàn); % so kỳ trước là so với kỳ liền trước cùng độ dài.</div></div>`]:[])});
   const good=(ADLIST.good||[]).slice(0,8),sl={combo:'doanh thu và ROAS (cộng thứ hạng)',rev:'doanh thu',roas:'ROAS'}[ADSORT]||'';
   secs.push({blocks:[`<div class="rsec"><h3>5 · Các content có chỉ số tốt nhất trong giai đoạn <span class="rsub">xếp hạng theo ${sl}</span></h3>${good.length?`<div class="adg4">${good.map((o,i)=>adCard(o,i+1,'tốt')).join('')}</div>`:'<div class="mu">Chưa có quảng cáo nào ghi nhận doanh thu trong kỳ này.</div>'}<div class="rfoot">Lượt mua, doanh thu và ROAS ở cấp quảng cáo do Facebook ghi nhận (Pixel hoặc Conversions API), khác doanh thu thực kế toán. * Tiếp cận cộng từ từng ngày nên Tần suất thấp hơn thực tế khi xem nhiều ngày.</div></div>`]});
   return secs;
