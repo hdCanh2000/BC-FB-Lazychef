@@ -1,0 +1,8 @@
+.adgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:8px}
+@media(min-width:1700px){.adgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){.adgrid{grid-template-columns:1fr}}
+.adgrid .card{margin:0}
+.mg{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;margin-top:4px}
+.pager{display:flex;gap:12px;align-items:center;justify-content:center;margin:6px 0}
+.pager button{padding:4px 12px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx);cursor:pointer;font:inherit}
+.pager button:disabled{opacity:.4;cursor:default}

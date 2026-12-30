@@ -1,0 +1,3 @@
+.pies2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;margin:4px 0 6px}
+@media(max-width:900px){.pies2{grid-template-columns:1fr}}
+.pc.tall{height:340px}
